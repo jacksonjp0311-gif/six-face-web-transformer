@@ -25,16 +25,16 @@ from six_face_web_transformer import FACE_NAMES, SixFaceWebTransformer
 @dataclass
 class TrainConfig:
     vocab_size: int = 256
-    dim: int = 256
-    depth: int = 4
-    heads: int = 8
-    max_len: int = 128
+    dim: int = 128
+    depth: int = 2
+    heads: int = 4
+    max_len: int = 64
     web_every: int = 1
-    batch_size: int = 32
-    seq_len: int = 64
+    batch_size: int = 16
+    seq_len: int = 32
     lr: float = 3e-4
     weight_decay: float = 0.01
-    steps: int = 1000
+    steps: int = 200
     log_every: int = 20
     seed: int = 42
     device: str = "auto"
@@ -44,7 +44,7 @@ class TrainConfig:
 class RandomTokenDataset(Dataset):
     """Synthetic token stream for smoke tests. Replace with real data."""
 
-    def __init__(self, vocab_size: int, seq_len: int, n: int = 100_000):
+    def __init__(self, vocab_size: int, seq_len: int, n: int = 10_000):
         self.vocab_size = vocab_size
         self.seq_len = seq_len
         self.n = n
@@ -63,7 +63,7 @@ def collate(batch: List[torch.Tensor]) -> tuple:
 
 
 @torch.no_grad()
- def eval_divergence(model: SixFaceWebTransformer, loader: DataLoader, device: str, max_batches: int = 5) -> float:
+def eval_divergence(model: SixFaceWebTransformer, loader: DataLoader, device: str, max_batches: int = 5) -> float:
     model.eval()
     vals = []
     for i, (x, _) in enumerate(loader):
@@ -75,7 +75,7 @@ def collate(batch: List[torch.Tensor]) -> tuple:
 
 
 @torch.no_grad()
- def log_gate_values(model: SixFaceWebTransformer) -> Dict[str, float]:
+def log_gate_values(model: SixFaceWebTransformer) -> Dict[str, float]:
     return {FACE_NAMES[i]: round(model.mixers[i].gate.tanh().item(), 4) for i in range(6)}
 
 

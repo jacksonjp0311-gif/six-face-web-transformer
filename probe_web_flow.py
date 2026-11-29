@@ -20,30 +20,17 @@ from six_face_web_transformer import CUBE_ADJACENCY, FACE_NAMES, SixFaceWebTrans
 @torch.no_grad()
 def probe(model: SixFaceWebTransformer, tokens: torch.Tensor) -> Dict:
     """Measure neighbor influence per face by zeroing each neighbor in turn."""
-    device = tokens.device
-    base_states = model.inspect_faces(tokens)
-
     report = {FACE_NAMES[i]: {} for i in range(6)}
     for i in range(6):
-        # Baseline: full web
-        # Ablate each neighbor
+        states = model.inspect_faces(tokens)
         influences = []
         for j in CUBE_ADJACENCY[i]:
-            # Zero face j's contribution by replacing it with zeros in the mix
-            saved = None
-            # Direct approach: run forward with face j masked
-            states = model.inspect_faces(tokens)
-            # Replace neighbor j's state with a zero tensor of same shape
-            zero = torch.zeros_like(states[j])
-            # Monkey-patch: temporarily swap
-            # Simpler: compute the mixer's output with and without neighbor j
             full = model.mixers[i](states, i)
             states_abl = list(states)
-            states_abl[j] = zero
+            states_abl[j] = torch.zeros_like(states[j])
             abl = model.mixers[i](states_abl, i)
             delta = (full - abl).abs().mean().item()
             influences.append({"neighbor": FACE_NAMES[j], "mean_abs_delta": round(delta, 6)})
-        # Normalize to percentages
         total = sum(x["mean_abs_delta"] for x in influences) or 1.0
         for x in influences:
             x["pct"] = round(100.0 * x["mean_abs_delta"] / total, 1)
